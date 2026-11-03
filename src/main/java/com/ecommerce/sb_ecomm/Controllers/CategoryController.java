@@ -2,6 +2,7 @@ package com.ecommerce.sb_ecomm.Controllers;
 
 import com.ecommerce.sb_ecomm.Models.Category;
 import com.ecommerce.sb_ecomm.Services.CategoryService;
+import com.ecommerce.sb_ecomm.config.AppConstants;
 import com.ecommerce.sb_ecomm.payload.CategoryDTO;
 import com.ecommerce.sb_ecomm.payload.CategoryResponse;
 import jakarta.validation.Valid;
@@ -21,10 +22,12 @@ public class CategoryController {
     //    @GetMapping("/api/public/categories")
     @RequestMapping(value = "/public/categories", method = RequestMethod.GET)
     public ResponseEntity<CategoryResponse> getAllCategories(
-            @RequestParam(name = "pageNumber") Integer pageNumber,
-            @RequestParam(name = "PageSize") Integer pageSize
+            @RequestParam(name = "pageNumber",defaultValue = AppConstants.PAGE_NUMBER,required = false) Integer pageNumber,
+            @RequestParam(name = "pageSize",defaultValue = AppConstants.PAGE_SIZE,required = false) Integer pageSize,
+            @RequestParam(name = "sortBy",defaultValue = AppConstants.SORT_CATEGORIES_BY,required = false) String sortBy,
+            @RequestParam(name = "sortOrder",defaultValue = AppConstants.SORT_DIR,required = false) String sortOrder
     ) {
-        CategoryResponse categoryResponse=categoryService.getAllCategories(pageNumber,pageSize);
+        CategoryResponse categoryResponse=categoryService.getAllCategories(pageNumber,pageSize,sortBy,sortOrder);
         return new ResponseEntity<>(categoryResponse, HttpStatus.OK);
     }
 
