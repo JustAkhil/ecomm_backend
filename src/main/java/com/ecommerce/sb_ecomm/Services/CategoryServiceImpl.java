@@ -40,7 +40,7 @@ public class CategoryServiceImpl implements CategoryService {
         CategoryResponse response = new CategoryResponse();
         response.setContent(categoryDTOs);
         response.setTotalElements(categoryPage.getTotalElements());
-        response.setTotalpages(categoryPage.getTotalPages());
+        response.setTotalPages(categoryPage.getTotalPages());
         response.setPageNumber(categoryPage.getNumber());
         response.setPageSize(categoryPage.getSize());
         response.setLastPage(categoryPage.isLast());
@@ -49,6 +49,9 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public CategoryDTO createCategory(CategoryDTO categoryDTO) {
+        if(categoryDTO.getCategoryName().length()<5){
+            throw new ApiException("Category name contain atleast 5 character");
+        }
         if (categoryRepository.existsByCategoryName(categoryDTO.getCategoryName())) {
             throw new ApiException("Category with name " + categoryDTO.getCategoryName() + " already exists");
         }

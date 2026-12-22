@@ -13,7 +13,7 @@ public class CategoryResponse {
     private List<CategoryDTO> content;
     private Integer pageNumber;
     private Integer pageSize;
-    private Integer totalpages;
+    private Integer totalPages;
     private boolean lastPage;
     private Long totalElements;
 }
