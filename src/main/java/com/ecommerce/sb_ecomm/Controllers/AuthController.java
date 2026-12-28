@@ -10,6 +10,7 @@ import com.ecommerce.sb_ecomm.payload.MessageResponse;
 import com.ecommerce.sb_ecomm.payload.SignUpRequest;
 import com.ecommerce.sb_ecomm.payload.UserInfoResponse;
 import com.ecommerce.sb_ecomm.security.jwt.JwtUtils;
+import com.ecommerce.sb_ecomm.security.service.UserDetailServiceImpl;
 import com.ecommerce.sb_ecomm.security.service.UserDetailsImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,14 +20,13 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -44,7 +44,7 @@ public class AuthController {
         try {
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
-                            loginRequest.getUserName(),
+                            loginRequest.getUsername(),
                             loginRequest.getPassword()
                     )
             );
@@ -72,7 +72,7 @@ public class AuthController {
     @PostMapping("/signup")
     private ResponseEntity<?> registerUser(@Valid @RequestBody SignUpRequest signUpRequest) {
         System.out.println("SIGNUP CONTROLLER REACHED");
-        if (userRepository.existsByUserName(signUpRequest.getUserName())) {
+        if (userRepository.existsByUserName(signUpRequest.getUsername())) {
             return ResponseEntity.
                     badRequest().
                     body(new MessageResponse("Error: Username is already taken!"));
@@ -83,11 +83,11 @@ public class AuthController {
                     body(new MessageResponse("Error: Email is already taken!"));
         }
         User user = new User(
-                signUpRequest.getUserName(),
+                signUpRequest.getUsername(),
                 signUpRequest.getEmail(),
                 passwordEncoder.encode(signUpRequest.getPassword())
                 );
-        Set<String> strRole = signUpRequest.getRole();
+        Set<String> strRole = signUpRequest.getRoles();
         Set<Role> roles = new HashSet<>();
         if (strRole == null) {
             // if user not send the role we assign a default role user ;
@@ -121,5 +121,38 @@ public class AuthController {
         userRepository.save(user);
         return ResponseEntity.ok().
                 body(new MessageResponse("User registered successfully"));
+    }
+
+    @GetMapping("/username")
+    private String currentUserName(Authentication authentication){
+        if(authentication!=null){
+            return authentication.getName();
+        }
+        return "Null";
+    }
+
+    @GetMapping("/user")
+    private ResponseEntity<?>getUserDetail(Authentication authentication,
+                                            @RequestHeader ("Authorization") String authHeader
+    ){
+        UserDetailsImpl userDetail=(UserDetailsImpl) authentication.getPrincipal();
+        List<String>roles=userDetail.getAuthorities()
+                .stream()
+                .map(item->item.getAuthority())
+                .toList();
+        String jwt=authHeader.substring(7);
+        UserInfoResponse response=new UserInfoResponse(
+                userDetail.getId(),
+                jwt,
+                roles,
+                userDetail.getUsername()
+        );
+        return ResponseEntity.ok().body(response);
+    }
+
+    @PostMapping("/signout")
+    private ResponseEntity<?> signOutUser(){
+        SecurityContextHolder.clearContext();
+        return ResponseEntity.ok(new MessageResponse("User signed out successfully!"));
     }
 }

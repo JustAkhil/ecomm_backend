@@ -15,4 +15,10 @@ public class UserInfoResponse {
     private List<String>roles;
     private String userName;
 
+    public UserInfoResponse(Long id,String userName,List<String>roles){
+        this.id=id;
+        this.userName=userName;
+        this.roles=roles;
+    }
+
 }

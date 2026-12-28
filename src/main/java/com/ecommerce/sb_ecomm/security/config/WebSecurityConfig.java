@@ -1,9 +1,13 @@
 package com.ecommerce.sb_ecomm.security.config;
 
+import com.ecommerce.sb_ecomm.Models.AppRole;
+import com.ecommerce.sb_ecomm.Models.Role;
+import com.ecommerce.sb_ecomm.Repository.RoleRepository;
 import com.ecommerce.sb_ecomm.security.jwt.AuthEntryPoint;
 import com.ecommerce.sb_ecomm.security.jwt.AuthTokenFilter;
 import com.ecommerce.sb_ecomm.security.service.UserDetailServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -27,6 +31,7 @@ public class WebSecurityConfig {
 
     private final UserDetailServiceImpl userDetailService;
     private final AuthEntryPoint authEntryPoint;
+    private final RoleRepository roleRepository;
 
     @Bean
     public AuthTokenFilter authenticationJwtTokenFilter(){
@@ -85,5 +90,28 @@ public class WebSecurityConfig {
                         "/configuration/security",
                         "/swagger-ui.html"
                         ));
+    }
+    @Bean
+    public CommandLineRunner initRoles() {
+        return args -> {
+
+            if (!roleRepository.findByRoleName(AppRole.ROLE_USER).isPresent()) {
+                Role userRole = new Role();
+                userRole.setRoleName(AppRole.ROLE_USER);
+                roleRepository.save(userRole);
+            }
+
+            if (!roleRepository.findByRoleName(AppRole.ROLE_SELLER).isPresent()) {
+                Role sellerRole = new Role();
+                sellerRole.setRoleName(AppRole.ROLE_SELLER);
+                roleRepository.save(sellerRole);
+            }
+
+            if (!roleRepository.findByRoleName(AppRole.ROLE_ADMIN).isPresent()) {
+                Role adminRole = new Role();
+                adminRole.setRoleName(AppRole.ROLE_ADMIN);
+                roleRepository.save(adminRole);
+            }
+        };
     }
 }
