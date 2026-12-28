@@ -46,7 +46,7 @@ public class JwtUtils {
         return Jwts.parser()
                 .verifyWith((SecretKey) key())
                 .build()
-                .parseEncryptedClaims(token)
+                .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
     }

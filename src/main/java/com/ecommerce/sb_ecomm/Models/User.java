@@ -34,7 +34,7 @@ public class User {
     @Column(name = "email")
     private String email;
     @NotBlank
-    @Size(max = 20)
+    @Size(max = 100)
     @Column(name = "password")
     private String password;
 

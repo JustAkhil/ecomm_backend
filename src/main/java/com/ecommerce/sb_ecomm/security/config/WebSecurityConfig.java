@@ -59,6 +59,7 @@ public class WebSecurityConfig {
                 .authorizeHttpRequests(authorizeRequest->
                 authorizeRequest.requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
+                        .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/api/admin/**").permitAll()
@@ -69,13 +70,16 @@ public class WebSecurityConfig {
         http.authenticationProvider(authenticationProvider());
         http.addFilterBefore(authenticationJwtTokenFilter(),
                 UsernamePasswordAuthenticationFilter.class);
+        http.headers(header->
+                header.frameOptions(frameOption->
+                        frameOption.sameOrigin()));
         return http.build();
     }
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer(){
         return (web -> web.ignoring()
                 .requestMatchers("/v2/api-docs",
-                        "webjar/**",
+                        "/webjar/**",
                         "/configuration/ui",
                         "/swagger-resources/**",
                         "/configuration/security",
