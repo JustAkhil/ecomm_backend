@@ -7,6 +7,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -35,4 +37,11 @@ public class Product {
     @ManyToOne
     @JoinColumn(name = "seller_id")
     private User user;
+
+    @OneToMany(mappedBy = "product",cascade = {
+            CascadeType.MERGE,CascadeType.PERSIST
+    },orphanRemoval = true,fetch = FetchType.EAGER)
+    private List<CartItem> products;
+
+
 }

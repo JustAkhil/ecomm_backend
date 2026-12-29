@@ -63,4 +63,9 @@ public class User {
         this.password = password;
         this.userName = userName;
     }
+    @ToString.Exclude
+    @OneToOne(mappedBy = "user",cascade = {
+            CascadeType.PERSIST,CascadeType.MERGE
+    },orphanRemoval = true)
+    private Cart cart;
 }
