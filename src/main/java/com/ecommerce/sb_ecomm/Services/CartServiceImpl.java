@@ -53,7 +53,7 @@ public class CartServiceImpl implements CartService {
         CartItem newCartItem = new CartItem();
         newCartItem.setProduct(product);
         newCartItem.setCart(cart);
-        newCartItem.setProductPrice(product.getPrice());
+        newCartItem.setProductPrice(product.getSpecialPrice());
         newCartItem.setDiscount(product.getDiscount());
         newCartItem.setQuantity(quantity);
         cartItemRepository.save(newCartItem);
@@ -236,17 +236,11 @@ public class CartServiceImpl implements CartService {
             throw new ApiException(
                     "Product " + product.getProductName() + " not available in the cart");
         }
-
-        double oldSpecialPrice = cartItem.getProductPrice()
-                - (cartItem.getProductPrice() * cartItem.getDiscount() / 100.0);
-
-        double oldTotal = oldSpecialPrice * cartItem.getQuantity();
-
-        cartItem.setProductPrice(product.getPrice());
-        cartItem.setDiscount(product.getDiscount());
-
+        double oldTotal = cartItem.getProductPrice() * cartItem.getQuantity();
         double newTotal = product.getSpecialPrice() * cartItem.getQuantity();
 
+        cartItem.setProductPrice(product.getSpecialPrice());
+        cartItem.setDiscount(product.getDiscount());
         cart.setTotalPrice(cart.getTotalPrice() - oldTotal + newTotal);
 
         cartItemRepository.save(cartItem);
