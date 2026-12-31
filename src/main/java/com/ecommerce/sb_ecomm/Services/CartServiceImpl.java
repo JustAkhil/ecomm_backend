@@ -217,6 +217,42 @@ public class CartServiceImpl implements CartService {
         return "Product removed from cart successfully";
     }
 
+    @Transactional
+    @Override
+    public void updateProductInCarts(Long cartId, Long productId) {
+
+        Cart cart = cartRepository.findById(cartId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Cart", "cartId", cartId));
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Product", "productId", productId));
+
+        CartItem cartItem = cartItemRepository
+                .findByCart_CartIdAndProduct_ProductId(cartId, productId);
+
+        if (cartItem == null) {
+            throw new ApiException(
+                    "Product " + product.getProductName() + " not available in the cart");
+        }
+
+        double oldSpecialPrice = cartItem.getProductPrice()
+                - (cartItem.getProductPrice() * cartItem.getDiscount() / 100.0);
+
+        double oldTotal = oldSpecialPrice * cartItem.getQuantity();
+
+        cartItem.setProductPrice(product.getPrice());
+        cartItem.setDiscount(product.getDiscount());
+
+        double newTotal = product.getSpecialPrice() * cartItem.getQuantity();
+
+        cart.setTotalPrice(cart.getTotalPrice() - oldTotal + newTotal);
+
+        cartItemRepository.save(cartItem);
+        cartRepository.save(cart);
+    }
+
     private Cart createCart() {
         Cart userCart = cartRepository.findByUserEmail((authUtil.loggedInEmail()));
         if (userCart != null) {

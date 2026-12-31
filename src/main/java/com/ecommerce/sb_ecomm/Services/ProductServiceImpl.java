@@ -2,15 +2,16 @@ package com.ecommerce.sb_ecomm.Services;
 
 import com.ecommerce.sb_ecomm.Exceptions.ApiException;
 import com.ecommerce.sb_ecomm.Exceptions.ResourceNotFoundException;
+import com.ecommerce.sb_ecomm.Models.Cart;
 import com.ecommerce.sb_ecomm.Models.Category;
 import com.ecommerce.sb_ecomm.Models.Product;
+import com.ecommerce.sb_ecomm.Repository.CartRepository;
 import com.ecommerce.sb_ecomm.Repository.CategoryRepository;
 import com.ecommerce.sb_ecomm.Repository.ProductRepository;
 import com.ecommerce.sb_ecomm.payload.ProductDTO;
 import com.ecommerce.sb_ecomm.payload.ProductResponse;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,12 +29,13 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final CartRepository cartRepository;
     private final FileService fileService;
+    private final CartService cartService;
     @Value("${project.image}")
     private String path;
 
-    @Autowired
-    private ModelMapper modelMapper;
+    private final ModelMapper modelMapper;
     @Override
     public ProductDTO addProduct(ProductDTO productDTO, Long categoryId) {
         if(productDTO.getProductName()==null || productDTO.getProductName().length()<3){
@@ -144,28 +146,45 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductDTO updateProduct(Long productId, ProductDTO productDTO) {
-        Product productFromDB=productRepository.findById(productId)
-                .orElseThrow(()-> new ResourceNotFoundException("Product", "productId", productId));
-        Product product = modelMapper.map(productDTO, Product.class);
-        productFromDB.setProductName(product.getProductName());
-        productFromDB.setDescription(product.getDescription());
-        productFromDB.setQuantity(product.getQuantity());
-        productFromDB.setDiscount(product.getDiscount());
-        productFromDB.setPrice(product.getPrice());
-        if(product.getProductName().length()<3){
+
+        Product productFromDB = productRepository.findById(productId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Product", "productId", productId));
+
+        if (productDTO.getProductName().length() < 3) {
             throw new ApiException("Product name contain atleast 3 character");
         }
-        if(product.getDescription().length()<3){
+
+        if (productDTO.getDescription().length() < 3) {
             throw new ApiException("Product description contain atleast 6 character");
         }
-        Product savedproduct = productRepository.save(productFromDB);
-        return modelMapper.map(savedproduct, ProductDTO.class);
+
+
+        productFromDB.setProductName(productDTO.getProductName());
+        productFromDB.setDescription(productDTO.getDescription());
+        productFromDB.setQuantity(productDTO.getQuantity());
+        productFromDB.setDiscount(productDTO.getDiscount());
+        productFromDB.setPrice(productDTO.getPrice());
+
+        double specialPrice = productDTO.getPrice()
+                - ((productDTO.getDiscount() * 0.01) * productDTO.getPrice());
+
+        productFromDB.setSpecialPrice(specialPrice);
+
+        Product savedProduct = productRepository.save(productFromDB);
+        List<Cart> carts = cartRepository.findAllCartsByProductId(productId);
+        carts.forEach(cart ->
+                cartService.updateProductInCarts(cart.getCartId(), productId));
+
+        return modelMapper.map(savedProduct, ProductDTO.class);
     }
 
     @Override
     public ProductDTO deleteProduct(Long productId) {
         Product product=productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", productId));
+        List<Cart>carts=cartRepository.findAllCartsByProductId(productId);
+        carts.forEach(cart->cartService.deleteProductFromCart(cart.getCartId(),productId));
         productRepository.delete(product);
         return modelMapper.map(product, ProductDTO.class);
     }
